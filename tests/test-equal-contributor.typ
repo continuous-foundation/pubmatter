@@ -24,6 +24,8 @@
   ),
 ))
 
+#assert.eq(fm.authors.map(a => a.at("equal-contributor", default: false)), (true, true, false))
+
 #set page(width: 6in, height: 4in, margin: 0.5in)
 #pubmatter.show-title(fm)
 #pubmatter.show-authors(fm)

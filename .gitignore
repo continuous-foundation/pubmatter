@@ -1,3 +1,5 @@
 pubmatter.pdf
 validate-frontmatter.pdf
 tests/*.pdf
+node_modules
+.DS_Store

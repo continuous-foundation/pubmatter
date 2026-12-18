@@ -1,0 +1,20 @@
+{
+  "name": "pubmatter",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Release tooling for the pubmatter Typst package; the package itself is pubmatter.typ and typst.toml",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/continuous-foundation/pubmatter.git"
+  },
+  "packageManager": "bun@1.4.2",
+  "scripts": {
+    "version": "changeset version && bun ./scripts/sync-version.js",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0"
+  }
+}

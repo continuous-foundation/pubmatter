@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # version commits, tags and GitHub releases
+      pull-requests: write # the "Version Packages" PR
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Version PR or tag
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: bun run version
+          # pubmatter is not on npm: `changeset publish` only tags vX.Y.Z
+          publish: bun run release
+          title: '🚀 Version Packages'
+          commit: '🚀 Version Packages'
+          # changesets v3 output no longer tells the action what it tagged; the next step does it
+          createGithubReleases: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the tag and create the GitHub release
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: bun ./scripts/github-release.js
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  typst:
+    # Typst Universe only accepts packages by PR to typst/packages. Open one when
+    # typst.toml on main has a version that typst/packages does not have yet.
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ secrets.TYPST_PACKAGES_TOKEN }}
+      FORK: ${{ vars.TYPST_PACKAGES_FORK }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check for a new Typst version
+        id: check
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' typst.toml)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ -z "$GH_TOKEN" ] || [ -z "$FORK" ]; then
+            echo "::notice::Set the TYPST_PACKAGES_TOKEN secret and TYPST_PACKAGES_FORK variable to submit Typst releases."
+            echo "submit=false" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/typst/packages/contents/packages/preview/pubmatter/$VERSION" >/dev/null 2>&1; then
+            echo "pubmatter $VERSION is already in typst/packages."
+            echo "submit=false" >> "$GITHUB_OUTPUT"
+          elif [ -n "$(gh pr list --repo typst/packages --head "pubmatter-$VERSION" --state open --json number -q '.[].number')" ]; then
+            echo "A PR for pubmatter $VERSION is already open."
+            echo "submit=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "submit=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open PR on typst/packages
+        if: steps.check.outputs.submit == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          # Bring the fork up to date, then check out only our folder of it (typst/packages is large)
+          gh repo sync "$FORK" --source typst/packages --branch main
+          git clone --filter=blob:none --sparse --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${FORK}.git" packages
+          git -C packages sparse-checkout set packages/preview/pubmatter
+          make copy-files PACKAGE_FOLDER="$PWD/packages/packages/preview/pubmatter/$VERSION"
+          # typst/packages asks for README links pinned to this release, not to main
+          sed -i -E "s#pubmatter/(blob|tree)/main/#pubmatter/\1/${GITHUB_SHA}/#g" \
+            "packages/packages/preview/pubmatter/$VERSION/README.md"
+          cd packages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "pubmatter-$VERSION"
+          git add packages/preview/pubmatter
+          git commit -m "pubmatter:$VERSION"
+          git push origin "pubmatter-$VERSION"
+          # A fine-grained token can push to the fork but not open a PR on typst/packages:
+          # then leave a link in the job summary to open it by hand.
+          if ! gh pr create --repo typst/packages --head "${FORK%%/*}:pubmatter-$VERSION" \
+            --title "pubmatter:$VERSION" \
+            --body "Release of pubmatter $VERSION from https://github.com/continuous-foundation/pubmatter."; then
+            URL="https://github.com/typst/packages/compare/main...${FORK%%/*}:${FORK#*/}:pubmatter-$VERSION?expand=1"
+            echo "::notice::Open the typst/packages PR: $URL"
+            echo "Open the typst/packages PR for pubmatter $VERSION: $URL" >> "$GITHUB_STEP_SUMMARY"
+          fi
