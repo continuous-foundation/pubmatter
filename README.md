@@ -13,11 +13,11 @@ Utilities for loading, normalizing and working with authors, affiliations, abstr
 
 Pubmatter was used to create these documents, for loading the authors in a standardized way and creating the common elements (authors, affiliations, ORCIDs, DOIs, Open Access Links, copyright statements, etc.)
 
-![](https://github.com/continuous-foundation/pubmatter/blob/main/images/lapreprint.png?raw=true)
+![First page of a LaPreprint article, "Pixels and their Neighbours", with authors, ORCID icons, affiliations, abstract and margin metadata laid out by pubmatter](https://github.com/continuous-foundation/pubmatter/blob/main/images/lapreprint.png?raw=true)
 
-![](https://github.com/continuous-foundation/pubmatter/blob/main/images/scipy.png?raw=true)
+![First page of a SciPy 2023 proceedings paper with title, authors, ORCID icons, affiliations, abstract, keywords and an open-access license block](https://github.com/continuous-foundation/pubmatter/blob/main/images/scipy.png?raw=true)
 
-![](https://github.com/continuous-foundation/pubmatter/blob/main/images/agrogeo.png?raw=true)
+![First page of an Agrogeo 2024 poster abstract with title, five authors, affiliations, abstract, keywords and a Creative Commons license block](https://github.com/continuous-foundation/pubmatter/blob/main/images/agrogeo.png?raw=true)
 
 ## Documentation
 
@@ -29,7 +29,7 @@ The full documentation can be found in [docs.pdf](https://github.com/continuous-
 
 The docs also use `pubmatter`, in a simplified way, you can see the [docs.typ](https://github.com/continuous-foundation/pubmatter/blob/main/docs.typ) to see a simple example of using various components to create a new document. Here is a preview of the docs:
 
-[![](https://github.com/continuous-foundation/pubmatter/blob/main/images/pubmatter.png?raw=true)](https://github.com/continuous-foundation/pubmatter/blob/main/docs.pdf)
+[![Top of the pubmatter documentation: an open access label, the title and subtitle, the author with ORCID, GitHub and email icons, affiliations, abstract and keywords](https://github.com/continuous-foundation/pubmatter/blob/main/images/pubmatter.png?raw=true)](https://github.com/continuous-foundation/pubmatter/blob/main/docs.pdf)
 
 ### Loading Frontmatter
 
@@ -66,7 +66,7 @@ You can also use a `dictionary` directly:
 #pubmatter.show-author-block(fm)
 ```
 
-![](https://github.com/continuous-foundation/pubmatter/blob/main/images/author-block.png?raw=true)
+![An author block: "Rowan Cockett" with an affiliation superscript, an ORCID icon and an email icon, above the affiliation "Curvenote Inc."](https://github.com/continuous-foundation/pubmatter/blob/main/images/author-block.png?raw=true)
 
 ### Theming
 
@@ -149,7 +149,7 @@ Note that you will usually write the affiliations directly in line, in the follo
 #raw(lang:"yaml", yaml.encode(fm))
 ```
 
-![](https://github.com/continuous-foundation/pubmatter/blob/main/images/normalized.png?raw=true)
+![The normalized frontmatter shown as YAML: authors with affiliation ids and indices, the affiliations list, a date and a citation](https://github.com/continuous-foundation/pubmatter/blob/main/images/normalized.png?raw=true)
 
 ### Full List of Functions
 

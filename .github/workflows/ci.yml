@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - uses: typst-community/setup-typst@v4
+        with:
+          typst-version: '0.15.1'
+      - run: bun install --frozen-lockfile
+      - name: Compile the package, tests and docs
+        # tests/*.typ use #assert, so a wrong result fails the compile.
+        # Warnings are shown on the run; missing fonts are expected on the runner.
+        run: |
+          status=0
+          for file in pubmatter.typ validate-frontmatter.typ tests/*.typ docs.typ; do
+            echo "::group::$file"
+            if ! typst compile --root . "$file" "$RUNNER_TEMP/out.pdf" 2> "$RUNNER_TEMP/log"; then
+              status=1
+              echo "::error file=$file::$file does not compile"
+            fi
+            cat "$RUNNER_TEMP/log"
+            grep '^warning:' "$RUNNER_TEMP/log" | grep -v 'unknown font family' | sort -u \
+              | sed "s#^warning: #::warning file=$file::#" || true
+            echo "::endgroup::"
+          done
+          exit $status
+      - name: Compile against the package as typst/packages would get it
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' typst.toml)
+          make copy-files PACKAGE_FOLDER="$RUNNER_TEMP/packages/preview/pubmatter/$VERSION"
+          cat > "$RUNNER_TEMP/main.typ" <<TYP
+          #import "@preview/pubmatter:$VERSION"
+          #let fm = pubmatter.load((
+            title: "Packaged pubmatter",
+            authors: ((name: "Ada Lovelace", orcid: "0000-0000-0000-0000", email: "ada@example.com"),),
+          ))
+          #pubmatter.show-title-block(fm)
+          #assert.eq(pubmatter.get-corresponding-author(fm).name, "Ada Lovelace")
+          TYP
+          typst compile --package-path "$RUNNER_TEMP/packages" "$RUNNER_TEMP/main.typ" "$RUNNER_TEMP/main.pdf"

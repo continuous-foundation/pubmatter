@@ -21,6 +21,7 @@
 #fm-block(fm1)
 
 #let corresp = pubmatter.get-corresponding-author(fm1)
+#assert.eq(corresp.name, "Bob Jones")
 #pubmatter.show-authors(fm1)
 #pubmatter.show-affiliations(fm1)
 *Corresponding Author:* #corresp.name (#corresp.email)
@@ -40,6 +41,7 @@
 #fm-block(fm2)
 
 #let corresp2 = pubmatter.get-corresponding-author(fm2)
+#assert.eq(corresp2.name, "Alice Smith")
 #pubmatter.show-authors(fm2)
 #pubmatter.show-affiliations(fm2)
 *Corresponding Author:* #corresp2.name (#corresp2.email)
@@ -58,6 +60,7 @@
 #fm-block(fm3)
 
 #let corresp3 = pubmatter.get-corresponding-author(fm3)
+#assert.eq(corresp3.name, "Bob Jones")
 
 #pubmatter.show-authors(fm3)
 #pubmatter.show-affiliations(fm3)
@@ -77,6 +80,7 @@
 #fm-block(fm4)
 
 #let corresp4 = pubmatter.get-corresponding-author(fm4)
+#assert.eq(corresp4, none)
 #pubmatter.show-authors(fm4)
 #pubmatter.show-affiliations(fm4)
 *Corresponding Author:* #if corresp4 == none { [None found] } else { corresp4.name }
@@ -91,6 +95,7 @@
 ))
 #fm-block(fm5)
 #let corresp5 = pubmatter.get-corresponding-author(fm5)
+#assert.eq(corresp5, none)
 #pubmatter.show-authors(fm5)
 #pubmatter.show-affiliations(fm5)
 *Corresponding Author:* #if corresp5 == none { [None found] } else { corresp5.name }
