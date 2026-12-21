@@ -1,6 +1,6 @@
 {
   "name": "pubmatter",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Release tooling for the pubmatter Typst package; the package itself is pubmatter.typ and typst.toml",
   "license": "MIT",
