@@ -61,6 +61,16 @@ jobs:
           # As in release.yml: README links are pinned to the commit, not main
           sed -i -E "s#pubmatter/(blob|tree)/main/#pubmatter/\1/${{ github.event.pull_request.head.sha || github.sha }}/#g" "$PACKAGE/README.md"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Fetch the package's @preview dependencies
+        # package-check only resolves packages from --package-path; it does not download them
+        run: |
+          cd "$RUNNER_TEMP/packages"
+          for dep in $(grep -ohE '@preview/[a-z0-9-]+:[0-9]+\.[0-9]+\.[0-9]+' preview/pubmatter/$VERSION/*.typ | sort -u | grep -v '^@preview/pubmatter:'); do
+            spec=${dep#@preview/}; name=${spec%%:*}; version=${spec#*:}
+            mkdir -p "preview/$name/$version"
+            curl -sfL "https://packages.typst.org/preview/$name-$version.tar.gz" | tar -xz -C "preview/$name/$version"
+            echo "Fetched $dep"
+          done
       - name: typst-package-check
         # Exits 1 on errors and 2 on warnings. Allow a warning on purpose with
         # [tool.package-check.lints] in typst.toml.
