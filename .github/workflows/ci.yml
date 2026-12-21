@@ -46,3 +46,34 @@ jobs:
           #assert.eq(pubmatter.get-corresponding-author(fm).name, "Ada Lovelace")
           TYP
           typst compile --package-path "$RUNNER_TEMP/packages" "$RUNNER_TEMP/main.typ" "$RUNNER_TEMP/main.pdf"
+
+  package-check:
+    # The same checks typst/packages runs on a submission (typst/package-check), run on
+    # the files the Release workflow would submit, so problems show up here first.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Assemble the package as it would be submitted
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' typst.toml)
+          PACKAGE="$RUNNER_TEMP/packages/preview/pubmatter/$VERSION"
+          make copy-files PACKAGE_FOLDER="$PACKAGE"
+          # As in release.yml: README links are pinned to the commit, not main
+          sed -i -E "s#pubmatter/(blob|tree)/main/#pubmatter/\1/${{ github.event.pull_request.head.sha || github.sha }}/#g" "$PACKAGE/README.md"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Fetch the package's @preview dependencies
+        # package-check only resolves packages from --package-path; it does not download them
+        run: |
+          cd "$RUNNER_TEMP/packages"
+          for dep in $(grep -ohE '@preview/[a-z0-9-]+:[0-9]+\.[0-9]+\.[0-9]+' preview/pubmatter/$VERSION/*.typ | sort -u | grep -v '^@preview/pubmatter:'); do
+            spec=${dep#@preview/}; name=${spec%%:*}; version=${spec#*:}
+            mkdir -p "preview/$name/$version"
+            curl -sfL "https://packages.typst.org/preview/$name-$version.tar.gz" | tar -xz -C "preview/$name/$version"
+            echo "Fetched $dep"
+          done
+      - name: typst-package-check
+        # Exits 1 on errors and 2 on warnings. Allow a warning on purpose with
+        # [tool.package-check.lints] in typst.toml.
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/packages:/packages" ghcr.io/typst/package-check:0.8.0 \
+            check --package-path /packages "@preview/pubmatter:$VERSION"
